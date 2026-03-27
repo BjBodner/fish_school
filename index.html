@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בנג'י דגים — חנות דגי אקווריום</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM
+═══════════════════════════════════════════ */
+:root {
+  --bg:           #050d1f;
+  --surface-1:    rgba(8,22,55,0.88);
+  --surface-2:    rgba(0,100,200,0.12);
+  --border:       rgba(0,180,255,0.15);
+  --border-hover: rgba(0,200,255,0.35);
+  --primary:      #00c8ff;
+  --primary-dim:  rgba(0,200,255,0.18);
+  --primary-glow: rgba(0,200,255,0.4);
+  --teal:         #00e5cc;
+  --coral:        #ff6b6b;
+  --coral-dim:    rgba(255,107,107,0.18);
+  --gold:         #ffd166;
+  --text-1:       #e8f4ff;
+  --text-2:       rgba(160,210,245,0.75);
+  --text-3:       rgba(100,160,210,0.5);
+  --radius:       14px;
+  --radius-sm:    8px;
+  --shadow-card:  0 4px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,180,255,0.1);
+  --shadow-glow:  0 0 40px rgba(0,200,255,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  color: var(--text-1);
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS — always behind everything
+═══════════════════════════════════════════ */
+#canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+  cursor: crosshair;
+}
+
+/* ═══════════════════════════════════════════
+   SIMULATION PANEL
+═══════════════════════════════════════════ */
+#sim-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: 270px;
+  height: 100vh;
+  background: rgba(3,12,32,0.96);
+  border-left: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  z-index: 200;
+  overflow-y: auto;
+  padding: 16px;
+  direction: rtl;
+  transform: translateX(100%);
+  transition: transform 0.45s cubic-bezier(0.4,0,0.2,1);
+}
+#sim-panel.open { transform: translateX(0); }
+
+#back-to-store {
+  width: 100%;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,107,107,0.08));
+  border: 1px solid rgba(255,107,107,0.4);
+  color: #ff9999;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  transition: all 0.2s;
+}
+#back-to-store:hover {
+  background: rgba(255,107,107,0.25);
+  box-shadow: 0 0 16px rgba(255,107,107,0.2);
+}
+
+/* sim panel internals */
+.sim-h1 {
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 2px;
+  text-shadow: 0 0 12px var(--primary-glow);
+}
+.sim-sub {
+  color: var(--text-3);
+  font-size: 10px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.section { margin-bottom: 14px; }
+.section-title {
+  color: rgba(0,212,255,0.8);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.param { margin-bottom: 8px; }
+.param-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-2);
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+.param-value { color: var(--primary); font-weight: 700; min-width: 28px; text-align: left; }
+input[type=range] {
+  width: 100%;
+  appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0,100,180,0.4);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 6px var(--primary-glow);
+  cursor: pointer;
+}
+.sim-btn {
+  width: 100%;
+  padding: 7px;
+  margin-top: 5px;
+  border: 1px solid rgba(0,212,255,0.35);
+  background: rgba(0,100,180,0.18);
+  color: var(--primary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.sim-btn:hover { background: rgba(0,150,220,0.3); box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+.stats-box {
+  background: rgba(0,20,50,0.6);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: 10px;
+  margin-bottom: 3px;
+}
+.stat-val { color: #7ecfff; }
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.toggle-label { color: var(--text-2); font-size: 11px; }
+.toggle { position: relative; width: 34px; height: 17px; }
+.toggle input { opacity:0; width:0; height:0; }
+.slider-toggle {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: rgba(0,60,120,0.5);
+  border-radius: 17px;
+  transition: 0.3s;
+  border: 1px solid rgba(0,180,255,0.3);
+}
+.slider-toggle:before {
+  content:'';
+  position: absolute;
+  width:11px; height:11px;
+  left:2px; top:2px;
+  background: rgba(100,160,220,0.7);
+  border-radius: 50%;
+  transition: 0.3s;
+}
+.toggle input:checked + .slider-toggle { background: rgba(0,120,220,0.45); }
+.toggle input:checked + .slider-toggle:before {
+  transform: translateX(17px);
+  background: var(--primary);
+  box-shadow: 0 0 6px var(--primary-glow);
+}
+.sim-hint {
+  color: var(--text-3);
+  font-size: 9px;
+  text-align: center;
+  margin-top: 10px;
+  line-height: 1.7;
+}
+
+/* legend items */
+.legend-item { display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+.legend-icon {
+  flex-shrink:0; width:40px; height:28px; border-radius:5px;
+  display:flex; align-items:center; justify-content:center;
+}
+.legend-name { color:var(--text-2); font-size:11px; font-weight:600; }
+.legend-desc { color:var(--text-3); font-size:9px; line-height:1.3; }
+
+/* ═══════════════════════════════════════════
+   STORE OVERLAY
+═══════════════════════════════════════════ */
+#store {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  transition: opacity 0.4s, transform 0.4s;
+}
+#store.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.97);
+}
+
+/* ── NAVBAR ── */
+#store-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 64px;
+  background: rgba(3,10,28,0.82);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  z-index: 100;
+  direction: rtl;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-icon {
+  font-size: 26px;
+  filter: drop-shadow(0 0 8px rgba(0,200,255,0.6));
+}
+.nav-logo-text {
+  font-size: 20px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.nav-logo-sub {
+  font-size: 10px;
+  color: var(--text-3);
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-top: -4px;
+  -webkit-text-fill-color: var(--text-3);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  list-style: none;
+}
+.nav-links a {
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0; right: 0;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+  border-radius: 1px;
+}
+.nav-links a:hover { color: var(--primary); }
+.nav-links a:hover::after { transform: scaleX(1); }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#play-fish-btn {
+  padding: 8px 18px;
+  background: linear-gradient(135deg, rgba(0,200,255,0.2), rgba(0,229,204,0.15));
+  border: 1px solid rgba(0,200,255,0.4);
+  color: var(--primary);
+  border-radius: 24px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.25s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#play-fish-btn:hover {
+  background: rgba(0,200,255,0.25);
+  box-shadow: 0 0 20px rgba(0,200,255,0.3);
+  transform: translateY(-1px);
+}
+
+#cart-btn {
+  position: relative;
+  padding: 8px 16px;
+  background: var(--coral-dim);
+  border: 1px solid rgba(255,107,107,0.35);
+  color: #ff9999;
+  border-radius: 24px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.25s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#cart-btn:hover { background: rgba(255,107,107,0.25); box-shadow: 0 0 16px rgba(255,107,107,0.2); }
+#cart-count {
+  background: var(--coral);
+  color: #fff;
+  border-radius: 50%;
+  width: 18px; height: 18px;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+}
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 100px 32px 60px;
+  direction: rtl;
+}
+
+.hero-bg-glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0,10,30,0.55) 0%,
+    rgba(0,5,20,0.2) 50%,
+    rgba(0,10,30,0.7) 100%
+  );
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  text-align: center;
+  max-width: 700px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  background: rgba(0,200,255,0.1);
+  border: 1px solid rgba(0,200,255,0.3);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 0.5px;
+  margin-bottom: 24px;
+  animation: fadeInDown 0.8s ease;
+}
+
+.hero-title {
+  font-size: clamp(42px, 7vw, 78px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -2px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--primary) 50%, var(--teal) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 16px;
+  animation: fadeInDown 0.8s ease 0.1s both;
+}
+
+.hero-subtitle {
+  font-size: 18px;
+  color: var(--text-2);
+  font-weight: 400;
+  line-height: 1.6;
+  margin-bottom: 36px;
+  animation: fadeInDown 0.8s ease 0.2s both;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeInDown 0.8s ease 0.3s both;
+}
+
+.btn-primary {
+  padding: 14px 32px;
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  color: #020d1f;
+  border: none;
+  border-radius: 28px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 0 30px rgba(0,200,255,0.35);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 40px rgba(0,200,255,0.5);
+}
+
+.btn-glass {
+  padding: 14px 32px;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-1);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 28px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.25s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-glass:hover {
+  background: rgba(255,255,255,0.12);
+  transform: translateY(-2px);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  margin-top: 56px;
+  animation: fadeInDown 0.8s ease 0.4s both;
+}
+.hero-stat-num {
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-stat-label {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* wave divider */
+.wave-divider {
+  position: relative;
+  height: 80px;
+  overflow: hidden;
+  background: transparent;
+}
+.wave-divider svg { position: absolute; bottom: 0; width: 100%; }
+
+/* ── SECTIONS ── */
+.store-section {
+  position: relative;
+  padding: 80px 40px;
+  direction: rtl;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.section-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 10px;
+}
+.section-heading {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 12px;
+}
+.section-desc {
+  font-size: 15px;
+  color: var(--text-2);
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+
+/* ── FISH CARDS GRID ── */
+#catalog { background: rgba(0,5,20,0.6); }
+
+.fish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.fish-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transform: translateY(24px);
+}
+.fish-card.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.5s ease, transform 0.5s ease, box-shadow 0.3s, border-color 0.3s;
+}
+.fish-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+  transform: translateY(-4px);
+}
+
+.fish-img-wrap {
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #061530, #0a2040);
+}
+.fish-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.fish-card:hover .fish-img-wrap img { transform: scale(1.06); }
+.fish-img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52px;
+  filter: drop-shadow(0 0 12px rgba(0,200,255,0.4));
+}
+
+.fish-difficulty {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.diff-easy   { background: rgba(0,229,120,0.25); color: #00e578; border: 1px solid rgba(0,229,120,0.4); }
+.diff-medium { background: rgba(255,209,102,0.2); color: var(--gold); border: 1px solid rgba(255,209,102,0.35); }
+.diff-hard   { background: rgba(255,107,107,0.2); color: #ff9999; border: 1px solid rgba(255,107,107,0.35); }
+
+.fish-body { padding: 14px 16px 16px; }
+.fish-name-he { font-size: 16px; font-weight: 700; margin-bottom: 1px; }
+.fish-name-en { font-size: 10px; color: var(--text-3); margin-bottom: 8px; font-style: italic; }
+.fish-desc { font-size: 12px; color: var(--text-2); line-height: 1.55; margin-bottom: 14px; }
+.fish-footer { display: flex; align-items: center; justify-content: space-between; }
+.fish-price {
+  font-size: 20px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.add-to-cart {
+  padding: 7px 14px;
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  color: #020d1f;
+  border: none;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.add-to-cart:hover { transform: scale(1.05); box-shadow: 0 0 16px rgba(0,200,255,0.4); }
+.add-to-cart:active { transform: scale(0.97); }
+
+/* ── ACCESSORIES GRID ── */
+#accessories { background: rgba(0,8,25,0.5); }
+
+.acc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.acc-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s;
+  opacity: 0;
+  transform: translateY(20px);
+}
+.acc-card.revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.5s ease, transform 0.5s ease, box-shadow 0.3s, border-color 0.3s;
+}
+.acc-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-3px);
+}
+.acc-img-wrap {
+  width: 100%;
+  height: 140px;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #061530, #0a2040);
+  flex-shrink: 0;
+}
+.acc-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.acc-card:hover .acc-img-wrap img { transform: scale(1.06); }
+.acc-img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  background: linear-gradient(135deg, rgba(0,100,200,0.2), rgba(0,200,255,0.1));
+}
+.acc-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+.acc-icon {
+  font-size: 32px;
+  width: 52px; height: 52px;
+  background: var(--primary-dim);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.acc-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.acc-desc { font-size: 12px; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+.acc-footer { display: flex; align-items: center; justify-content: space-between; }
+.acc-price { font-size: 17px; font-weight: 700; color: var(--gold); }
+
+/* ── ABOUT ── */
+#about {
+  background: rgba(0,5,18,0.7);
+  text-align: center;
+}
+.about-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.about-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 48px 40px;
+  margin-bottom: 40px;
+  box-shadow: var(--shadow-card);
+}
+.about-emoji { font-size: 56px; margin-bottom: 20px; display: block; }
+.about-name { font-size: 30px; font-weight: 800; margin-bottom: 10px; }
+.about-text { font-size: 15px; color: var(--text-2); line-height: 1.8; }
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.info-item {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+}
+.info-icon { font-size: 24px; margin-bottom: 8px; }
+.info-label { font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
+.info-val { font-size: 14px; font-weight: 600; }
+
+/* ── FOOTER ── */
+footer {
+  background: rgba(0,3,12,0.9);
+  border-top: 1px solid var(--border);
+  padding: 36px 40px;
+  direction: rtl;
+  text-align: center;
+}
+.footer-logo { font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+.footer-text { font-size: 12px; color: var(--text-3); line-height: 1.8; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: linear-gradient(135deg, rgba(0,30,70,0.97), rgba(0,20,50,0.97));
+  border: 1px solid rgba(0,200,255,0.4);
+  border-radius: 30px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 20px rgba(0,200,255,0.2);
+  z-index: 999;
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeInDown {
+  from { opacity:0; transform: translateY(-16px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+@keyframes pulse-glow {
+  0%,100% { box-shadow: 0 0 20px rgba(0,200,255,0.2); }
+  50%      { box-shadow: 0 0 40px rgba(0,200,255,0.45); }
+}
+
+/* scrollbar */
+#sim-panel::-webkit-scrollbar { width: 4px; }
+#sim-panel::-webkit-scrollbar-track { background: transparent; }
+#sim-panel::-webkit-scrollbar-thumb { background: rgba(0,180,255,0.3); border-radius: 2px; }
+
+/* ── HOVER ANIMATIONS ── */
+.nav-logo { transition: opacity 0.2s, transform 0.2s; cursor: default; }
+.nav-logo:hover { opacity: 0.85; transform: scale(1.03); }
+
+.nav-links a { transition: color 0.2s, transform 0.2s; }
+.nav-links a:hover { transform: translateY(-1px); }
+
+.hero-badge { transition: transform 0.25s, box-shadow 0.25s; cursor: default; }
+.hero-badge:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,200,255,0.25); }
+
+.fish-difficulty { transition: transform 0.2s, box-shadow 0.2s; }
+.fish-card:hover .fish-difficulty { transform: scale(1.08); box-shadow: 0 0 8px currentColor; }
+
+.fish-name-he { transition: color 0.2s; }
+.fish-card:hover .fish-name-he { color: var(--primary); }
+
+.fish-price { transition: filter 0.2s; }
+.fish-card:hover .fish-price { filter: brightness(1.2); }
+
+.acc-name { transition: color 0.2s; }
+.acc-card:hover .acc-name { color: var(--primary); }
+
+.acc-price { transition: filter 0.2s; }
+.acc-card:hover .acc-price { filter: brightness(1.3); }
+
+.info-item { transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.info-item:hover { transform: translateY(-3px); border-color: var(--border-hover); box-shadow: var(--shadow-glow); }
+
+.info-icon { transition: transform 0.3s; }
+.info-item:hover .info-icon { transform: scale(1.2) rotate(8deg); }
+
+.about-card { transition: box-shadow 0.3s, border-color 0.3s; }
+.about-card:hover { border-color: rgba(0,200,255,0.25); box-shadow: 0 0 40px rgba(0,200,255,0.12); }
+
+.about-emoji { display: block; transition: transform 0.3s; }
+.about-card:hover .about-emoji { transform: scale(1.15) rotate(-5deg); }
+
+.footer-logo { transition: color 0.2s, text-shadow 0.2s; cursor: default; }
+.footer-logo:hover { text-shadow: 0 0 20px rgba(0,200,255,0.6); }
+
+.section-title-wrap { transition: transform 0.2s; }
+.section-title-wrap:hover { transform: scale(1.01); }
+</style>
+</head>
+<body>
+
+<!-- ═══ ALWAYS-RUNNING CANVAS ═══ -->
+<canvas id="canvas"></canvas>
+
+<!-- ═══ SIMULATION PANEL (hidden by default) ═══ -->
+<div id="sim-panel">
+  <button id="back-to-store">← חזור לחנות</button>
+  <div class="sim-h1">🐟 סימולציית דגים</div>
+  <p class="sim-sub">Boids — אינטליגנציה המונית</p>
+
+  <div class="section">
+    <div class="section-title">להקה</div>
+    <div class="param">
+      <div class="param-label"><span>מספר דגים</span><span class="param-value" id="val-count">80</span></div>
+      <input type="range" id="count" min="10" max="300" value="80">
+    </div>
+    <div class="param">
+      <div class="param-label"><span>מהירות מקסימלית</span><span class="param-value" id="val-speed">3.5</span></div>
+      <input type="range" id="speed" min="0.5" max="8" step="0.1" value="3.5">
+    </div>
+    <div class="param">
+      <div class="param-label"><span>שדה ראייה</span><span class="param-value" id="val-vision">80</span></div>
+      <input type="range" id="vision" min="20" max="200" value="80">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">כוחות</div>
+    <div class="param">
+      <div class="param-label"><span>הפרדה</span><span class="param-value" id="val-sep">1.5</span></div>
+      <input type="range" id="sep" min="0" max="5" step="0.1" value="1.5">
+    </div>
+    <div class="param">
+      <div class="param-label"><span>יישור</span><span class="param-value" id="val-ali">1.0</span></div>
+      <input type="range" id="ali" min="0" max="5" step="0.1" value="1.0">
+    </div>
+    <div class="param">
+      <div class="param-label"><span>לכידות</span><span class="param-value" id="val-coh">1.0</span></div>
+      <input type="range" id="coh" min="0" max="5" step="0.1" value="1.0">
+    </div>
+    <div class="param">
+      <div class="param-label"><span>מרחק הפרדה</span><span class="param-value" id="val-sepdist">28</span></div>
+      <input type="range" id="sepdist" min="5" max="80" value="28">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">ויזואל</div>
+    <div class="toggle-row">
+      <span class="toggle-label">מעקב עדר</span>
+      <label class="toggle"><input type="checkbox" id="showTrails"><span class="slider-toggle"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">הצג שדה ראייה</span>
+      <label class="toggle"><input type="checkbox" id="showVision"><span class="slider-toggle"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">בועות</span>
+      <label class="toggle"><input type="checkbox" id="showBubbles" checked><span class="slider-toggle"></span></label>
+    </div>
+    <div class="param">
+      <div class="param-label"><span>גודל דג</span><span class="param-value" id="val-size">8</span></div>
+      <input type="range" id="fishSize" min="3" max="20" value="8">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">סביבה</div>
+    <div class="param">
+      <div class="param-label"><span>שעת היום</span><span class="param-value" id="val-time">12:00</span></div>
+      <input type="range" id="timeOfDay" min="0" max="23.99" step="0.1" value="12">
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text-3);margin-top:-4px;padding:0 2px">
+      <span>🌙 חצות</span><span>🌅 שחר</span><span>☀️ צהריים</span><span>🌇 שקיעה</span><span>🌙 לילה</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">אינטראקציה</div>
+    <div class="toggle-row">
+      <span class="toggle-label">עכבר מושך</span>
+      <label class="toggle"><input type="checkbox" id="mouseAttract"><span class="slider-toggle"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">עכבר דוחה</span>
+      <label class="toggle"><input type="checkbox" id="mouseRepel" checked><span class="slider-toggle"></span></label>
+    </div>
+    <div class="param">
+      <div class="param-label"><span>עוצמת עכבר</span><span class="param-value" id="val-mouseforce">2.0</span></div>
+      <input type="range" id="mouseforce" min="0.5" max="8" step="0.1" value="2.0">
+    </div>
+  </div>
+
+  <button class="sim-btn" id="btnScatter">💥 פזר להקה</button>
+  <button class="sim-btn" id="btnReset">🔄 אפס</button>
+
+  <div class="section" style="margin-top:12px">
+    <div class="section-title">מקרא</div>
+    <div class="legend-item">
+      <div class="legend-icon" style="background:rgba(255,80,80,0.15);border:1px solid rgba(255,100,100,0.5)">
+        <svg width="28" height="20" viewBox="0 0 28 20"><line x1="14" y1="10" x2="3" y2="4" stroke="rgba(255,120,120,0.9)" stroke-width="1.5" stroke-dasharray="2,2"/><line x1="14" y1="10" x2="3" y2="16" stroke="rgba(255,120,120,0.9)" stroke-width="1.5" stroke-dasharray="2,2"/><line x1="14" y1="10" x2="25" y2="4" stroke="rgba(255,120,120,0.9)" stroke-width="1.5" stroke-dasharray="2,2"/><line x1="14" y1="10" x2="25" y2="16" stroke="rgba(255,120,120,0.9)" stroke-width="1.5" stroke-dasharray="2,2"/><circle cx="14" cy="10" r="2.5" fill="rgba(255,140,140,0.9)"/></svg>
+      </div>
+      <div><div class="legend-name">הפרדה</div><div class="legend-desc">נמנעים מהתנגשות עם שכנים</div></div>
+    </div>
+    <div class="legend-item">
+      <div class="legend-icon" style="background:rgba(80,200,255,0.1);border:1px solid rgba(80,200,255,0.4)">
+        <svg width="28" height="20" viewBox="0 0 28 20"><line x1="3" y1="13" x2="11" y2="7" stroke="rgba(100,210,255,0.7)" stroke-width="1.3"/><line x1="9" y1="15" x2="17" y2="9" stroke="rgba(100,210,255,0.7)" stroke-width="1.3"/><line x1="15" y1="14" x2="23" y2="8" stroke="rgba(100,210,255,0.7)" stroke-width="1.3"/><polygon points="23,8 20,6 25,5" fill="rgba(100,210,255,0.9)"/></svg>
+      </div>
+      <div><div class="legend-name">יישור</div><div class="legend-desc">מתיישרים לכיוון השכנים</div></div>
+    </div>
+    <div class="legend-item">
+      <div class="legend-icon" style="background:rgba(100,255,160,0.08);border:1px solid rgba(100,255,160,0.4)">
+        <svg width="28" height="20" viewBox="0 0 28 20"><circle cx="14" cy="10" r="5.5" fill="none" stroke="rgba(120,255,170,0.3)" stroke-width="1" stroke-dasharray="3,2"/><circle cx="6" cy="7" r="2" fill="rgba(120,255,170,0.7)"/><circle cx="22" cy="7" r="2" fill="rgba(120,255,170,0.7)"/><circle cx="6" cy="14" r="2" fill="rgba(120,255,170,0.7)"/><circle cx="22" cy="14" r="2" fill="rgba(120,255,170,0.7)"/><circle cx="14" cy="10" r="2.5" fill="rgba(120,255,170,0.9)"/></svg>
+      </div>
+      <div><div class="legend-name">לכידות</div><div class="legend-desc">נמשכים למרכז הקבוצה</div></div>
+    </div>
+  </div>
+
+  <div class="stats-box">
+    <div class="stat-row"><span>FPS</span><span class="stat-val" id="stat-fps">–</span></div>
+    <div class="stat-row"><span>דגים</span><span class="stat-val" id="stat-fish">–</span></div>
+    <div class="stat-row"><span>מהירות</span><span class="stat-val" id="stat-speed">–</span></div>
+  </div>
+  <div class="sim-hint">לחץ על הקנבס להוסיף דגים<br>גלגל עכבר = שינוי מספר</div>
+</div>
+
+<!-- ═══ STORE OVERLAY ═══ -->
+<div id="store">
+
+  <!-- NAVBAR -->
+  <nav id="store-nav">
+    <a class="nav-logo" href="#hero">
+      <span class="nav-logo-icon">🐠</span>
+      <div>
+        <div class="nav-logo-text">בנג'י דגים</div>
+        <span class="nav-logo-sub">חנות דגי האקווריום שלך</span>
+      </div>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#hero">בית</a></li>
+      <li><a href="#catalog">הדגים שלנו</a></li>
+      <li><a href="#accessories">אביזרים</a></li>
+      <li><a href="#about">אודות</a></li>
+    </ul>
+    <div class="nav-right">
+      <button id="play-fish-btn">🐟 שחק עם הדגים</button>
+      <button id="cart-btn">🛒 <span id="cart-count">0</span></button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg-glass"></div>
+    <div class="hero-content">
+      <div class="hero-badge">✨ החנות המובילה לדגי אקווריום בישראל</div>
+      <h1 class="hero-title">בנג'י דגים</h1>
+      <p class="hero-subtitle">
+        מגוון דגים ייחודי, אביזרים מקצועיים ויעוץ אישי<br>
+        לכל אהבי עולם האקווריום
+      </p>
+      <div class="hero-buttons">
+        <button class="btn-primary" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">גלה את הדגים שלנו 🐠</button>
+        <a class="btn-glass" href="#about">הכר את בנג'י</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FISH CATALOG -->
+  <section class="store-section" id="catalog">
+    <div class="section-header">
+      <div class="section-eyebrow">🐟 הקולקציה שלנו</div>
+      <h2 class="section-heading">דגי האקווריום שלנו</h2>
+      <p class="section-desc">כל הדגים מגיעים בריאים, מאוקלמים ועם ערבות חיות. אנחנו מתמחים בדגים נדירים וצבעוניים.</p>
+    </div>
+    <div class="fish-grid" id="fish-grid"></div>
+  </section>
+
+  <!-- ACCESSORIES -->
+  <section class="store-section" id="accessories">
+    <div class="section-header">
+      <div class="section-eyebrow">🔧 ציוד מקצועי</div>
+      <h2 class="section-heading">אביזרי אקווריום</h2>
+      <p class="section-desc">כל מה שצריך לאקווריום מושלם — מפילטרים ותאורה ועד קישוטים וצמחייה</p>
+    </div>
+    <div class="acc-grid" id="acc-grid"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="store-section" id="about">
+    <div class="about-inner">
+      <div class="section-header">
+        <div class="section-eyebrow">👨‍🦱 הסיפור שלנו</div>
+        <h2 class="section-heading">אודות בנג'י</h2>
+      </div>
+      <div class="about-card">
+        <span class="about-emoji">🎣</span>
+        <div class="about-name">בנג'י לוי — הדייג</div>
+        <p class="about-text">
+          אני בנג'י, דייג ואוהב דגים מזה 15 שנה. מה שהתחיל כתחביב קטן הפך לחנות
+          האקווריום האהובה בשכונה. כל דג בחנות שלי קיבל טיפול אישי, והמטרה שלי
+          היא לעזור לכם ליצור עולם תת-מימי מדהים בבית שלכם.
+          <br><br>
+          בין אם אתם מתחילים שרוצים דג זהב פשוט, ובין אם אתם מנוסים שמחפשים
+          דיסקוס נדיר — אני כאן בשבילכם עם יעוץ אישי וחינם.
+        </p>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-icon">📍</div>
+          <div class="info-label">מיקום</div>
+          <div class="info-val">תל אביב, שוק הכרמל</div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">🕐</div>
+          <div class="info-label">שעות פתיחה</div>
+          <div class="info-val">א׳–ו׳ 9:00–19:00</div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">📞</div>
+          <div class="info-label">טלפון</div>
+          <div class="info-val">03-1234567</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-logo">🐠 בנג'י דגים</div>
+    <p class="footer-text">
+      חנות דגי אקווריום מקצועית · תל אביב<br>
+      © 2026 כל הזכויות שמורות<br>
+      <span style="color:rgba(0,200,255,0.5);font-size:11px;">Created by <a href="https://github.com/benjybodner" style="color:rgba(0,200,255,0.7);text-decoration:none;">Benjy Bodner</a></span>
+    </p>
+  </footer>
+
+</div><!-- /store -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   FISH SIMULATION (always running)
+═══════════════════════════════════════════ */
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const _now = new Date();
+const P = {
+  count: 80, speed: 3.5, vision: 80,
+  sep: 1.5, ali: 1.0, coh: 1.0, sepdist: 28,
+  showTrails: false, showVision: false, showBubbles: true,
+  fishSize: 8, mouseAttract: false, mouseRepel: true, mouseforce: 2.0,
+  timeOfDay: _now.getHours() + _now.getMinutes()/60
+};
+
+let storeMode = true; // in store mode, sliders don't update P
+
+function bindSlider(id, key, parse=parseFloat) {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById('val-'+id);
+  el.addEventListener('input', () => {
+    if (storeMode) return; // frozen
+    P[key] = parse(el.value);
+    valEl.textContent = el.value;
+    if (key === 'count') resizeFlock();
+  });
+}
+const valSize = document.getElementById('val-size');
+function bindSliderWithLabel(id, key, labelId, parse=parseFloat) {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(labelId);
+  el.addEventListener('input', () => {
+    if (storeMode) return;
+    P[key] = parse(el.value);
+    if (valEl) valEl.textContent = el.value;
+    if (key === 'count') resizeFlock();
+  });
+}
+
+bindSlider('count','count',parseInt);
+bindSlider('speed','speed');
+bindSlider('vision','vision');
+bindSlider('sep','sep');
+bindSlider('ali','ali');
+bindSlider('coh','coh');
+bindSlider('sepdist','sepdist');
+bindSlider('mouseforce','mouseforce');
+// fishSize uses val-size
+document.getElementById('fishSize').addEventListener('input', e => {
+  if (storeMode) return;
+  P.fishSize = parseFloat(e.target.value);
+  document.getElementById('val-size').textContent = e.target.value;
+});
+
+function bindToggle(id, key) {
+  document.getElementById(id).addEventListener('change', e => {
+    if (storeMode) return;
+    P[key] = e.target.checked;
+  });
+}
+bindToggle('showTrails','showTrails');
+bindToggle('showVision','showVision');
+bindToggle('showBubbles','showBubbles');
+bindToggle('mouseAttract','mouseAttract');
+bindToggle('mouseRepel','mouseRepel');
+
+function resizeCanvas() {
+  canvas.width = canvas.offsetWidth || window.innerWidth;
+  canvas.height = canvas.offsetHeight || window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Fish {
+  constructor() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    const angle = Math.random() * Math.PI * 2;
+    this.vx = Math.cos(angle) * P.speed;
+    this.vy = Math.sin(angle) * P.speed;
+    this.hue = 180 + Math.random() * 60;
+    this.satMod = 0.7 + Math.random() * 0.3;
+    this.trail = [];
+    this.wobble = Math.random() * Math.PI * 2;
+    this.wobbleSpeed = 0.08 + Math.random() * 0.04;
+    this.scale = 0.8 + Math.random() * 0.4;
+  }
+  edges() {
+    const m=30, W=canvas.width, H=canvas.height;
+    if (this.x < -m)  this.x = W+m;
+    if (this.x > W+m) this.x = -m;
+    if (this.y < -m)  this.y = H+m;
+    if (this.y > H+m) this.y = -m;
+  }
+  update(flock) {
+    this.wobble += this.wobbleSpeed;
+    let sx=0,sy=0,sc=0, ax=0,ay=0,ac=0, cx=0,cy=0,cc=0;
+    for (const o of flock) {
+      if (o===this) continue;
+      const dx=o.x-this.x, dy=o.y-this.y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if (d===0) continue;
+      if (d<P.sepdist) { sx-=dx/d; sy-=dy/d; sc++; }
+      if (d<P.vision)  { ax+=o.vx; ay+=o.vy; ac++; cx+=o.x; cy+=o.y; cc++; }
+    }
+    let fx=0, fy=0;
+    if (sc>0) { const m=Math.sqrt(sx*sx+sy*sy)||1; fx+=(sx/m*P.speed-this.vx)*P.sep*0.1; fy+=(sy/m*P.speed-this.vy)*P.sep*0.1; }
+    if (ac>0) { const m=Math.sqrt((ax/ac)**2+(ay/ac)**2)||1; fx+=((ax/ac)/m*P.speed-this.vx)*P.ali*0.05; fy+=((ay/ac)/m*P.speed-this.vy)*P.ali*0.05; }
+    if (cc>0) { const tx=cx/cc-this.x,ty=cy/cc-this.y,m=Math.sqrt(tx*tx+ty*ty)||1; fx+=(tx/m*P.speed-this.vx)*P.coh*0.05; fy+=(ty/m*P.speed-this.vy)*P.coh*0.05; }
+    if (mouse.active && (P.mouseAttract||P.mouseRepel)) {
+      const dx=mouse.x-this.x,dy=mouse.y-this.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+      const inf=Math.max(0,1-d/180);
+      if (P.mouseAttract) { fx+=dx/d*P.mouseforce*inf*0.3; fy+=dy/d*P.mouseforce*inf*0.3; }
+      else                { fx-=dx/d*P.mouseforce*inf*0.5; fy-=dy/d*P.mouseforce*inf*0.5; }
+    }
+    this.vx+=fx; this.vy+=fy;
+    const spd=Math.sqrt(this.vx*this.vx+this.vy*this.vy);
+    if (spd>P.speed)          { this.vx=this.vx/spd*P.speed; this.vy=this.vy/spd*P.speed; }
+    const mn=P.speed*0.3;
+    if (spd<mn&&spd>0)        { this.vx=this.vx/spd*mn;      this.vy=this.vy/spd*mn; }
+    if (P.showTrails) { this.trail.push({x:this.x,y:this.y}); if(this.trail.length>18) this.trail.shift(); }
+    else this.trail=[];
+    this.x+=this.vx; this.y+=this.vy; this.edges();
+  }
+  draw() {
+    const angle=Math.atan2(this.vy,this.vx);
+    const spd=Math.sqrt(this.vx*this.vx+this.vy*this.vy);
+    const sz=P.fishSize*this.scale;
+    const wb=Math.sin(this.wobble)*0.25;
+    if (P.showTrails && this.trail.length>1) {
+      ctx.save();
+      for (let i=1;i<this.trail.length;i++) {
+        const a=i/this.trail.length;
+        ctx.strokeStyle=`hsla(${this.hue},80%,65%,${a*0.35})`;
+        ctx.lineWidth=sz*0.4*a; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(this.trail[i-1].x,this.trail[i-1].y); ctx.lineTo(this.trail[i].x,this.trail[i].y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (P.showVision) {
+      ctx.save(); ctx.strokeStyle=`hsla(${this.hue},70%,60%,0.08)`; ctx.lineWidth=0.5;
+      ctx.beginPath(); ctx.arc(this.x,this.y,P.vision,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(angle+wb);
+    const grad=ctx.createLinearGradient(-sz,0,sz,0);
+    const lt=55+(spd/P.speed)*15;
+    grad.addColorStop(0,`hsla(${this.hue},${80*this.satMod}%,${lt}%,0.95)`);
+    grad.addColorStop(0.4,`hsla(${this.hue+15},${75*this.satMod}%,${lt+10}%,0.95)`);
+    grad.addColorStop(1,`hsla(${this.hue-10},${60*this.satMod}%,${lt-5}%,0.8)`);
+    ctx.beginPath(); ctx.moveTo(-sz*0.6,0); ctx.lineTo(-sz*1.2,-sz*0.5); ctx.lineTo(-sz*1.3,0); ctx.lineTo(-sz*1.2,sz*0.5); ctx.closePath();
+    ctx.fillStyle=`hsla(${this.hue},60%,45%,0.7)`; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,sz,sz*0.38,0,0,Math.PI*2); ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sz*0.1,sz*0.08,sz*0.55,sz*0.2,0.2,0,Math.PI*2); ctx.fillStyle=`hsla(${this.hue+20},90%,85%,0.25)`; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-sz*0.1,-sz*0.35); ctx.quadraticCurveTo(sz*0.15,-sz*0.72,sz*0.4,-sz*0.32); ctx.lineTo(-sz*0.1,-sz*0.35);
+    ctx.fillStyle=`hsla(${this.hue},55%,50%,0.6)`; ctx.fill();
+    ctx.beginPath(); ctx.arc(sz*0.5,-sz*0.08,sz*0.12,0,Math.PI*2); ctx.fillStyle='#111'; ctx.fill();
+    ctx.beginPath(); ctx.arc(sz*0.52,-sz*0.1,sz*0.045,0,Math.PI*2); ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.fill();
+    ctx.save(); ctx.globalAlpha=0.2;
+    for (let i=0;i<3;i++) { ctx.beginPath(); ctx.arc(sz*(0.1-i*0.22),0,sz*0.32,Math.PI*0.2,Math.PI*0.8); ctx.strokeStyle=`hsla(${this.hue+20},70%,80%,1)`; ctx.lineWidth=0.7; ctx.stroke(); }
+    ctx.restore(); ctx.restore();
+  }
+}
+
+class Bubble {
+  constructor() { this.reset(); }
+  reset() {
+    this.x=Math.random()*canvas.width; this.y=canvas.height+10;
+    this.r=1.5+Math.random()*4; this.speed=0.4+Math.random()*0.8;
+    this.drift=(Math.random()-0.5)*0.3; this.alpha=0.1+Math.random()*0.25;
+    this.wobble=Math.random()*Math.PI*2;
+  }
+  update() {
+    this.y-=this.speed; this.x+=Math.sin(this.wobble)*this.drift; this.wobble+=0.04;
+    if (this.y<-10) this.reset();
+  }
+  draw() {
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(120,220,255,${this.alpha})`; ctx.lineWidth=0.8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(this.x-this.r*0.3,this.y-this.r*0.3,this.r*0.25,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,240,255,${this.alpha*0.8})`; ctx.fill();
+  }
+}
+
+let flock=[], bubbles=[];
+const mouse={x:0,y:0,active:false};
+let lastTime=0, fpsSmooth=60;
+
+function initFlock(n) { flock=Array.from({length:n},()=>new Fish()); }
+function initBubbles() {
+  bubbles=Array.from({length:60},()=>{ const b=new Bubble(); b.y=Math.random()*canvas.height; return b; });
+}
+function resizeFlock() {
+  const n=P.count;
+  while(flock.length<n) flock.push(new Fish());
+  while(flock.length>n) flock.pop();
+}
+
+initFlock(P.count);
+initBubbles();
+
+// ── Time-of-day slider (always active, purely visual) ──
+(function() {
+  const el = document.getElementById('timeOfDay');
+  const valEl = document.getElementById('val-time');
+  function fmtTime(h) {
+    const hh = Math.floor(h) % 24;
+    const mm = Math.round((h % 1) * 60);
+    return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  }
+  el.value = P.timeOfDay;
+  valEl.textContent = fmtTime(P.timeOfDay);
+  el.addEventListener('input', () => {
+    P.timeOfDay = parseFloat(el.value);
+    valEl.textContent = fmtTime(P.timeOfDay);
+  });
+})();
+
+// ── Time-of-day theme ──────────────────────────────────
+function getTimeTheme(h) {
+  // keyframes: [hour, bg_top[r,g,b], bg_bot[r,g,b], ray[r,g,b], rayAlpha, sunMoon[r,g,b], smAlpha]
+  const K = [
+    { h:0,  bt:[1,4,10],   bb:[1,3,7],    r:[40,70,160],   ra:0.012, sm:[160,180,255], sa:0.18 },
+    { h:5,  bt:[3,8,24],   bb:[2,6,16],   r:[100,80,180],  ra:0.020, sm:[200,170,255], sa:0.22 },
+    { h:6,  bt:[8,18,46],  bb:[5,12,30],  r:[255,140,60],  ra:0.055, sm:[255,190,120], sa:0.55 },
+    { h:8,  bt:[8,26,60],  bb:[5,18,42],  r:[255,220,130], ra:0.080, sm:[255,240,180], sa:0.70 },
+    { h:10, bt:[9,28,64],  bb:[6,20,46],  r:[230,230,200], ra:0.090, sm:[255,255,210], sa:0.80 },
+    { h:12, bt:[11,32,72], bb:[7,24,52],  r:[255,255,230], ra:0.100, sm:[255,255,240], sa:0.90 },
+    { h:14, bt:[10,28,66], bb:[6,20,48],  r:[255,230,140], ra:0.088, sm:[255,240,180], sa:0.82 },
+    { h:16, bt:[8,22,54],  bb:[5,16,38],  r:[255,180,70],  ra:0.072, sm:[255,210,100], sa:0.70 },
+    { h:18, bt:[6,14,36],  bb:[4,10,24],  r:[255,110,40],  ra:0.058, sm:[255,140,70],  sa:0.60 },
+    { h:19, bt:[4,10,28],  bb:[3,7,18],   r:[220,80,120],  ra:0.035, sm:[240,120,160], sa:0.45 },
+    { h:20, bt:[3,7,22],   bb:[2,5,14],   r:[140,70,200],  ra:0.022, sm:[200,150,255], sa:0.32 },
+    { h:22, bt:[1,5,14],   bb:[1,4,9],    r:[50,80,180],   ra:0.015, sm:[170,190,255], sa:0.20 },
+    { h:24, bt:[1,4,10],   bb:[1,3,7],    r:[40,70,160],   ra:0.012, sm:[160,180,255], sa:0.18 },
+  ];
+  let a=K[0], b=K[1];
+  for (let i=0;i<K.length-1;i++) { if (h>=K[i].h && h<K[i+1].h) { a=K[i]; b=K[i+1]; break; } }
+  const t=(h-a.h)/(b.h-a.h);
+  const L=(x,y)=>x+(y-x)*t;
+  const LA=(x,y)=>x.map((v,i)=>L(v,y[i]));
+  return { bt:LA(a.bt,b.bt), bb:LA(a.bb,b.bb), r:LA(a.r,b.r), ra:L(a.ra,b.ra), sm:LA(a.sm,b.sm), sa:L(a.sa,b.sa) };
+}
+
+function drawBackground() {
+  const W=canvas.width, H=canvas.height;
+  const th=getTimeTheme(P.timeOfDay);
+  const rgb=(v)=>v.map(Math.round).join(',');
+  const bt=`rgb(${rgb(th.bt)})`, bb=`rgb(${rgb(th.bb)})`;
+  const bm=`rgb(${th.bt.map((v,i)=>Math.round((v+th.bb[i])/2)).join(',')})`;
+
+  // Ocean gradient
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, bt);
+  grad.addColorStop(0.45, bm);
+  grad.addColorStop(1, bb);
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+
+  // Sun / moon glow at water surface
+  const [sr,sg,sb]=th.sm.map(Math.round);
+  const isDay = P.timeOfDay>=6 && P.timeOfDay<=18;
+  // sun arc: 6am→left edge, noon→center, 18pm→right edge
+  const sunX = isDay
+    ? W * (P.timeOfDay - 6) / 12
+    : W * ((P.timeOfDay < 6 ? P.timeOfDay + 18 : P.timeOfDay - 18) / 12);
+  const glowR = isDay ? W*0.28 : W*0.18;
+  const gGlow=ctx.createRadialGradient(sunX,0,0,sunX,0,glowR);
+  gGlow.addColorStop(0, `rgba(${sr},${sg},${sb},${th.sa})`);
+  gGlow.addColorStop(0.35, `rgba(${sr},${sg},${sb},${th.sa*0.4})`);
+  gGlow.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+  ctx.fillStyle=gGlow; ctx.fillRect(0,0,W,H);
+
+  // Light rays — angled shafts from above
+  const [rr,rg,rb]=th.r.map(Math.round);
+  const t=Date.now();
+  const RAY_COUNT=9;
+  for (let i=0;i<RAY_COUNT;i++) {
+    // slow drift + gentle shimmer per ray
+    const drift = Math.sin(t*0.00012 + i*0.9)*W*0.06 + Math.sin(t*0.00007 + i*1.7)*W*0.03;
+    const baseX  = W*(i+0.5)/RAY_COUNT + drift;
+    const halfW  = 28 + Math.sin(i*1.3 + t*0.0001)*18;
+    const depth  = 0.72 + Math.sin(i*2.1)*0.12;
+    const alpha  = th.ra * (0.7 + 0.3*Math.sin(t*0.0002 + i*2.5)); // shimmer
+    const rayG=ctx.createLinearGradient(baseX, 0, baseX, H*depth);
+    rayG.addColorStop(0,   `rgba(${rr},${rg},${rb},${alpha})`);
+    rayG.addColorStop(0.5, `rgba(${rr},${rg},${rb},${alpha*0.45})`);
+    rayG.addColorStop(1,   `rgba(${rr},${rg},${rb},0)`);
+    ctx.beginPath();
+    ctx.moveTo(baseX - halfW, 0);
+    ctx.lineTo(baseX + halfW*1.8, H*depth);
+    ctx.lineTo(baseX + halfW*0.4, H*depth);
+    ctx.lineTo(baseX - halfW*2.4, 0);
+    ctx.fillStyle=rayG; ctx.fill();
+  }
+
+  // Seabed
+  ctx.save(); ctx.fillStyle='rgba(5,15,30,0.9)'; ctx.fillRect(0,H-28,W,28);
+  ctx.strokeStyle='rgba(30,80,120,0.3)'; ctx.lineWidth=1;
+  for (let i=0;i<W;i+=22) { ctx.beginPath(); ctx.moveTo(i,H-20); ctx.quadraticCurveTo(i+11,H-26,i+22,H-20); ctx.stroke(); }
+  ctx.restore();
+}
+
+// Mouse events on document level so store overlay doesn't block them
+document.addEventListener('mousemove', e => {
+  const r=canvas.getBoundingClientRect();
+  mouse.x=e.clientX-r.left; mouse.y=e.clientY-r.top; mouse.active=true;
+});
+document.addEventListener('mouseleave', ()=>{ mouse.active=false; });
+
+// Clicks: add fish anywhere that isn't a UI control
+document.addEventListener('click', e => {
+  if (e.target.closest('button,a,input,label,select,.fish-card,.acc-card')) return;
+  const r=canvas.getBoundingClientRect();
+  const x=e.clientX-r.left, y=e.clientY-r.top;
+  for (let i=0;i<5;i++) { const f=new Fish(); f.x=x+(Math.random()-0.5)*30; f.y=y+(Math.random()-0.5)*30; flock.push(f); }
+  P.count=flock.length;
+  if (!storeMode) {
+    document.getElementById('count').value=Math.min(300,P.count);
+    document.getElementById('val-count').textContent=Math.min(300,P.count);
+  }
+});
+canvas.addEventListener('wheel', e => {
+  if (storeMode) return;
+  e.preventDefault();
+  const delta=e.deltaY>0?-5:5;
+  P.count=Math.max(10,Math.min(300,P.count+delta));
+  document.getElementById('count').value=P.count;
+  document.getElementById('val-count').textContent=P.count;
+  resizeFlock();
+},{passive:false});
+
+document.getElementById('btnScatter').addEventListener('click',()=>{
+  for (const f of flock) { const a=Math.random()*Math.PI*2; f.vx=Math.cos(a)*P.speed*2; f.vy=Math.sin(a)*P.speed*2; }
+});
+document.getElementById('btnReset').addEventListener('click',()=>{ initFlock(P.count); });
+
+function loop(ts) {
+  const dt=ts-lastTime; lastTime=ts;
+  fpsSmooth=fpsSmooth*0.9+(1000/dt)*0.1;
+  drawBackground();
+  if (P.showBubbles) for (const b of bubbles) { b.update(); b.draw(); }
+  for (const f of flock) f.update(flock);
+  for (const f of flock) f.draw();
+  if (mouse.active && (P.mouseAttract||P.mouseRepel)) {
+    ctx.save();
+    const col=P.mouseAttract?'0,220,255':'255,80,80';
+    const grd=ctx.createRadialGradient(mouse.x,mouse.y,0,mouse.x,mouse.y,80);
+    grd.addColorStop(0,`rgba(${col},0.12)`); grd.addColorStop(1,`rgba(${col},0)`);
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(mouse.x,mouse.y,80,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  if (Math.floor(ts/200)!==Math.floor((ts-dt)/200)) {
+    document.getElementById('stat-fps').textContent=Math.round(fpsSmooth);
+    document.getElementById('stat-fish').textContent=flock.length;
+    const avgSpd=flock.reduce((s,f)=>s+Math.sqrt(f.vx*f.vx+f.vy*f.vy),0)/flock.length;
+    document.getElementById('stat-speed').textContent=avgSpd.toFixed(2);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ═══════════════════════════════════════════
+   MODE SWITCHING
+═══════════════════════════════════════════ */
+const storeEl  = document.getElementById('store');
+const simPanel = document.getElementById('sim-panel');
+
+function enterSim() {
+  storeMode = false;
+  storeEl.classList.add('hidden');
+  simPanel.classList.add('open');
+  canvas.style.cursor = 'crosshair';
+}
+
+function enterStore() {
+  storeMode = true;
+  mouse.active = false;
+  simPanel.classList.remove('open');
+  storeEl.classList.remove('hidden');
+  canvas.style.cursor = 'crosshair';
+}
+
+document.getElementById('play-fish-btn').addEventListener('click', enterSim);
+document.getElementById('back-to-store').addEventListener('click', enterStore);
+
+/* ═══════════════════════════════════════════
+   STORE DATA + RENDERING
+═══════════════════════════════════════════ */
+const FISH = [
+  { he:'ניאון טטרה',     en:'Neon Tetra',         price:12,  diff:'easy',   desc:'דג להקה קלאסי עם פס ניאון זוהר. מושלם לאקווריום קהילתי.',  emoji:'🐟',
+    img:'https://upload.wikimedia.org/wikipedia/commons/5/5c/NeonTetra.JPG' },
+  { he:'דג לחימה',       en:'Betta Fish',          price:45,  diff:'medium', desc:'מלך הצבעים עם סנפיר מרהיב. חי לבדו, אבל מדהים.',           emoji:'🐡',
+    img:'https://upload.wikimedia.org/wikipedia/commons/3/31/Betta_splendens_%28w%29_Opaque_White.JPG' },
+  { he:'דג זהב',         en:'Goldfish',             price:25,  diff:'easy',   desc:'הדג הקלאסי לכל מתחיל. נוח לטיפול ושמח תמיד.',             emoji:'🐠',
+    img:'https://upload.wikimedia.org/wikipedia/commons/2/25/Common_goldfish.JPG' },
+  { he:'גופי',           en:'Guppy',                price:8,   diff:'easy',   desc:'קשיח, צבעוני ומתרבה בקלות. אידיאלי למתחילים.',             emoji:'🐟',
+    img:'https://upload.wikimedia.org/wikipedia/commons/8/89/Guppy-Male-and-Female.JPG' },
+  { he:'דג מלאך',        en:'Angelfish',            price:55,  diff:'medium', desc:'ציקלידה אלגנטית עם גוף שטוח ועצור. מרהיב בכל אקווריום.',  emoji:'🐠',
+    img:'https://upload.wikimedia.org/wikipedia/commons/5/53/Pterophyllum_scalare4.JPG' },
+  { he:'דיסקוס',         en:'Discus Fish',          price:180, diff:'hard',   desc:'מלך האקווריום. צבעים פנטסטיים ואופי מיוחד. לאוהבי אתגר.', emoji:'🪸',
+    img:'https://upload.wikimedia.org/wikipedia/commons/7/74/Aquarium_tropical_-_Discus.JPG' },
+  { he:'דג ליצן',        en:'Clownfish',            price:75,  diff:'medium', desc:'כמו נמו! דג ים צבעוני מאוד. דורש אקווריום מי מלח.',        emoji:'🤿',
+    img:'https://upload.wikimedia.org/wikipedia/commons/1/18/Ocellaris_clownfish.JPG' },
+  { he:'קורידורס',       en:'Corydoras',            price:18,  diff:'easy',   desc:'מנקה תחתית מצוין. מגיע בלהקות ושמח בחברה.',               emoji:'🐟',
+    img:'https://upload.wikimedia.org/wikipedia/commons/5/5d/Corydoras_aeneus_1.0.JPG' },
+  { he:'מולי שחור',      en:'Black Molly',          price:15,  diff:'easy',   desc:'שחור מבריק ומרשים. שלום לחברים, קל לטיפול.',              emoji:'🐟',
+    img:'https://upload.wikimedia.org/wikipedia/commons/4/49/Poecilia_sphenops_9830047.jpg' },
+  { he:'פלאטי',          en:'Platy Fish',           price:12,  diff:'easy',   desc:'עמיד, צבעוני ומגיע במגוון גוונים. לא מצריך מאמץ.',        emoji:'🐟',
+    img:'https://upload.wikimedia.org/wikipedia/commons/b/b6/Xiphophorus_maculatus_in_aqarium.JPG' },
+  { he:'זנב חרב',        en:'Swordtail',            price:20,  diff:'easy',   desc:'זנב תחתי ייחודי בצורת חרב. פעיל ואנרגטי.',                emoji:'⚔️',
+    img:'https://upload.wikimedia.org/wikipedia/commons/3/31/Xiphophorus_helleri_Annanasschwerttaeger_Maennchen.JPG' },
+  { he:'דניו זברה',      en:'Zebra Danio',          price:10,  diff:'easy',   desc:'פסים אופקיים כמו זברה. מהיר, אנרגטי ומאוד חיוני.',        emoji:'🦓',
+    img:'https://upload.wikimedia.org/wikipedia/commons/a/ac/Zebrafisch.jpg' },
+  { he:'דג קשת',         en:'Rainbowfish',          price:35,  diff:'medium', desc:'קשת צבעים אוסטרלית מרהיבה. מבריק באור טוב.',              emoji:'🌈',
+    img:'https://upload.wikimedia.org/wikipedia/commons/9/99/Bosemani_rainow.jpg' },
+  { he:'אוסקר',          en:'Oscar Fish',           price:65,  diff:'hard',   desc:'ציקלידה גדולה ואישיותית. מזהה את בעליו ולמד טריקים.',     emoji:'🐡',
+    img:'https://upload.wikimedia.org/wikipedia/commons/0/08/Astronotus_ocellatus.jpg' },
+  { he:'ברב נמר',        en:'Tiger Barb',           price:14,  diff:'easy',   desc:'פסים כמו נמר, שובב ואנרגטי. הכי טוב בלהקה.',             emoji:'🐯',
+    img:'https://upload.wikimedia.org/wikipedia/commons/b/b8/Tiger_barb_fish.jpg' },
+  { he:'שרימפס דובדבן',  en:'Cherry Shrimp',        price:25,  diff:'easy',   desc:'אוכל אצות ומנקה האקווריום. צבע דובדבן עז.',                emoji:'🦐',
+    img:'https://upload.wikimedia.org/wikipedia/commons/3/3a/Red_Cherry_Shrimp_1.jpg' },
+  { he:'גורמי פנינה',    en:'Pearl Gourami',        price:30,  diff:'medium', desc:'נקודות פנינה על גוף כסוף. אלגנטי ושקט.',                  emoji:'🫧',
+    img:'https://upload.wikimedia.org/wikipedia/commons/6/69/Trichopodus_leerii_Natural_History_Museum_University_of_Pisa.jpg' },
+  { he:'טאנג כחול',      en:'Blue Tang',            price:120, diff:'hard',   desc:'"דורי" מסרטי פיקסאר! כחול בוהק, דורש מי מלח.',            emoji:'💙',
+    img:'https://upload.wikimedia.org/wikipedia/commons/1/13/Paletten-Doktorfisch_M%C3%BCnster.JPG' },
+  { he:'קוי',            en:'Koi Fish',             price:95,  diff:'medium', desc:'אוצר יפני לאקווריום או בריכה. חי שנים רבות.',             emoji:'🎏',
+    img:'https://upload.wikimedia.org/wikipedia/commons/1/10/Ojiya_Nishikigoi_no_Sato_ac_%283%29.jpg' },
+  { he:'ראסבורה הרלקין', en:'Harlequin Rasbora',    price:16,  diff:'easy',   desc:'כתם שחור משולש ייחודי. מסתדר נהדר בלהקה.',                emoji:'🔶',
+    img:'https://upload.wikimedia.org/wikipedia/commons/d/d1/Harlequin_rasboras_03.jpg' },
+];
+
+const DIFF_MAP = { easy:'קל', medium:'בינוני', hard:'מתקדם' };
+const DIFF_CLASS = { easy:'diff-easy', medium:'diff-medium', hard:'diff-hard' };
+
+const ACCESSORIES = [
+  { icon:'🐠', name:'אקווריום 60 ליטר',     price:350, desc:'אקווריום זכוכית עם מכסה, כולל תאורה בסיסית ומסנן כלול',
+    img:'https://upload.wikimedia.org/wikipedia/commons/8/81/Aquarium_fish.jpg' },
+  { icon:'💧', name:'פילטר חיצוני',          price:280, desc:'פילטר Eheim איכותי עם ספוגים ביולוגיים וכימיים',
+    img:'https://upload.wikimedia.org/wikipedia/commons/a/a9/Aquarium_-_external_filter.jpg' },
+  { icon:'💡', name:'תאורת LED צבעונית',     price:180, desc:'תאורת LED ספקטרום מלא עם טיימר ושלט רחוק',
+    img:'https://upload.wikimedia.org/wikipedia/commons/a/ac/Led_Aquarium_Light.jpg' },
+  { icon:'🌡️', name:'מחמם אוטומטי 100W',    price:95,  desc:'מחמם אמין עם ברמוסטט דיגיטלי ותרמומטר',
+    img:'https://upload.wikimedia.org/wikipedia/commons/8/82/Aquarium_heater1.jpg' },
+  { icon:'🪨', name:'גרוס וסלעים',           price:45,  desc:'מגוון צבעים, קיים בגרסאות שונות לכל סגנון',
+    img:'https://upload.wikimedia.org/wikipedia/commons/8/8f/Aquarium_gravel.jpg' },
+  { icon:'🌿', name:'צמחיה מלאכותית',        price:60,  desc:'צמחים ריאליסטיים שאינם דורשים תחזוקה, סט 8 יח׳',
+    img:'https://upload.wikimedia.org/wikipedia/commons/f/fc/Aquarium_Decoration_Poseidon_Sculture_and_Mermaid_Statue_and_Driftwood_with_Anubias_Aquatic_Plants.jpg' },
+  { icon:'🥣', name:'מזון מיוחד לדגים',      price:35,  desc:'פתיתים + גרנולות איכותיות לכל סוגי הדגים',
+    img:'https://upload.wikimedia.org/wikipedia/commons/1/15/TetraMin_-_food_for_aquarium_fish.jpg' },
+  { icon:'🔬', name:'בוחן מים דיגיטלי',      price:120, desc:'מד pH + קשיות + אמוניה — כל הפרמטרים במכשיר אחד',
+    img:'https://upload.wikimedia.org/wikipedia/commons/a/ab/TDS_meter.jpg' },
+];
+
+function renderFish() {
+  const grid = document.getElementById('fish-grid');
+  grid.innerHTML = FISH.map((f, i) => `
+    <div class="fish-card" data-i="${i}">
+      <div class="fish-img-wrap">
+        <img src="${f.img}" alt="${f.en}" loading="lazy"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fish-img-placeholder" style="display:none">${f.emoji}</div>
+        <span class="fish-difficulty ${DIFF_CLASS[f.diff]}">${DIFF_MAP[f.diff]}</span>
+      </div>
+      <div class="fish-body">
+        <div class="fish-name-he">${f.he}</div>
+        <div class="fish-name-en">${f.en}</div>
+        <div class="fish-desc">${f.desc}</div>
+        <div class="fish-footer">
+          <div class="fish-price">₪${f.price}</div>
+          <button class="add-to-cart" data-name="${f.he}" data-price="${f.price}">+ הוסף לסל</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAcc() {
+  const grid = document.getElementById('acc-grid');
+  grid.innerHTML = ACCESSORIES.map((a, i) => `
+    <div class="acc-card" data-i="${i}">
+      <div class="acc-img-wrap">
+        <img src="${a.img}" alt="${a.name}" loading="lazy"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="acc-img-placeholder" style="display:none">${a.icon}</div>
+      </div>
+      <div class="acc-body">
+        <div class="acc-name">${a.name}</div>
+        <div class="acc-desc">${a.desc}</div>
+        <div class="acc-footer">
+          <div class="acc-price">₪${a.price}</div>
+          <button class="add-to-cart" data-name="${a.name}" data-price="${a.price}">+ הוסף לסל</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+renderFish();
+renderAcc();
+
+/* ═══════════════════════════════════════════
+   CART
+═══════════════════════════════════════════ */
+let cartCount = 0;
+const cartCountEl = document.getElementById('cart-count');
+const toastEl = document.getElementById('toast');
+let toastTimer;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.add-to-cart');
+  if (!btn) return;
+  cartCount++;
+  cartCountEl.textContent = cartCount;
+  showToast(`✓ "${btn.dataset.name}" נוסף לסל! 🐟`);
+});
+
+/* ═══════════════════════════════════════════
+   SCROLL REVEAL (IntersectionObserver)
+═══════════════════════════════════════════ */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const i = parseInt(el.dataset.i || 0);
+      setTimeout(() => el.classList.add('revealed'), i * 55);
+      revealObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('.fish-card, .acc-card').forEach(el => revealObserver.observe(el));
+</script>
+</body>
+</html>
